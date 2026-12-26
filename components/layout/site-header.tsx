@@ -71,7 +71,7 @@ export async function SiteHeader({ locale }: { locale: Locale }) {
     ) : null;
 
   return (
-    <header className="sticky top-0 z-40 border-b border-hairline bg-surface print:hidden">
+    <header data-site-header className="sticky top-0 z-40 border-b border-hairline bg-surface print:hidden">
       <div className="page-w page-x">
         {/* --- row one: identity, location, search, actions --------------- */}
         <div className="flex h-[var(--header-h)] items-center gap-3">

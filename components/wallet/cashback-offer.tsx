@@ -39,16 +39,19 @@ export function CashbackOffer({ rules, locale }: { rules: WalletRulesDto; locale
         .join(' · ');
 
   return (
-    <div className="flex items-center gap-3 rounded-box border-l-4 border-brand bg-gradient-to-r from-brand-tint to-transparent px-3 py-2.5">
+    <div className="-mx-2 flex items-center gap-3 rounded-card border-l-4 border-brand bg-surface bg-gradient-to-r from-brand-tint to-transparent px-3 py-2.5 md:mx-0 md:rounded-box md:bg-transparent">
       <span className="grid size-8 shrink-0 place-items-center rounded-full bg-ink text-brand">
         <Gift className="size-4" aria-hidden />
       </span>
       <span className="min-w-0">
         <span className="block text-heading6 text-ink">{title}</span>
-        <span className="block text-body5 text-ink-muted">
+        <span className="block text-body4 text-ink-muted">
           {detail}
-          {' · '}
-          {hi ? 'वॉलेट में मिलेगा' : 'credited to your wallet'}
+          {/* Its own line on a phone, where the two together broke mid-phrase. */}
+          <span className="hidden sm:inline"> · </span>
+          <span className="block sm:inline">
+            {hi ? 'वॉलेट में मिलेगा' : 'credited to your wallet'}
+          </span>
         </span>
       </span>
     </div>

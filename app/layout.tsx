@@ -31,7 +31,7 @@ import './globals.css';
 /*
  * Devanagari only.
  *
- * Latin is Okra with Helvetica behind it — see `--font-sans` in globals.css.
+ * Latin is Inter with Helvetica behind it — see `--font-sans` in globals.css.
  * Neither carries a single Devanagari glyph, so Hindi still needs a face of its
  * own, and Noto Sans Devanagari is the one that was already here.
  *
@@ -40,6 +40,21 @@ import './globals.css';
  * first visit and used by nothing. On the connection this shop's customers
  * actually have, an unused webfont is the most expensive kind of dead code.
  */
+/*
+ * Inter, the shop's Latin face (SIL Open Font License, `fonts/inter-OFL.txt`).
+ *
+ * Cut from the full font to Latin, the punctuation a price list uses and ₹, at
+ * weights 400–800: 35 kB. Without it each phone drew the shop in whatever its
+ * maker ships, and no two looked alike. Self-hosted for the reason below.
+ */
+const inter = localFont({
+  src: './fonts/inter-latin-var.woff2',
+  weight: '400 800',
+  style: 'normal',
+  variable: '--font-inter',
+  display: 'swap',
+});
+
 /*
  * Self-hosted, not `next/font/google`. That fetched Google's CSS at build time,
  * and on Railway's builder Google answered with font URLs Turbopack could not
@@ -188,7 +203,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const googleRunning = { ads: googleIds.ads !== null, analytics: googleIds.analytics !== null };
 
   return (
-    <html lang={htmlLang(locale)} className={notoDevanagari.variable}>
+    <html lang={htmlLang(locale)} className={`${inter.variable} ${notoDevanagari.variable}`}>
       <body className="min-h-screen antialiased">
         {/*
          * The first thing in the tab order, visible only when focused. A

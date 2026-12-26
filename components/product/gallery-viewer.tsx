@@ -113,7 +113,7 @@ export function GalleryViewer({
         {images.map((image, index) => (
           <div
             key={index === 0 ? 'lead' : image.src}
-            className="aspect-square w-full overflow-hidden rounded-card bg-surface-muted"
+            className="aspect-square w-full overflow-hidden rounded-card bg-surface md:bg-surface-muted"
           >
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
@@ -145,7 +145,7 @@ export function GalleryViewer({
                 // daylight reliably shows.
                 className={cn(
                   'h-2 rounded-pill transition-all',
-                  index === active ? 'w-5 bg-ink' : 'w-2 bg-hairline',
+                  index === active ? 'w-5 bg-buy' : 'w-2 bg-hairline-strong',
                 )}
               />
             ))}

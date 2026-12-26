@@ -1,4 +1,5 @@
 import { Check } from 'lucide-react';
+import { cn } from '@/lib/cn';
 import type { Locale } from '@/lib/i18n';
 import { storeDateStamp } from '@StrikerStore/contract';
 
@@ -14,7 +15,15 @@ import { storeDateStamp } from '@StrikerStore/contract';
  * "today" every day regardless would be worth less than no stamp at all, so the
  * component says nothing when the date does not support it.
  */
-export function RateStamp({ updatedAt, locale }: { updatedAt: string; locale: Locale }) {
+export function RateStamp({
+  updatedAt,
+  locale,
+  className,
+}: {
+  updatedAt: string;
+  locale: Locale;
+  className?: string;
+}) {
   const updated = new Date(updatedAt);
   if (Number.isNaN(updated.getTime())) return null;
 
@@ -24,7 +33,7 @@ export function RateStamp({ updatedAt, locale }: { updatedAt: string; locale: Lo
   if (!sameDay) return null;
 
   return (
-    <p className="mt-0.5 flex items-center gap-1 text-body6 text-success">
+    <p className={cn('mt-0.5 flex items-center gap-1 text-body6 text-success', className)}>
       <Check className="size-3" aria-hidden />
       {locale === 'hi' ? 'आज का भाव' : 'Rate updated today'}
     </p>

@@ -128,10 +128,11 @@ export function Sheet({
       />
       {/* Points up at the header's location selector, on a phone. */}
       {placement === 'popup' && (
-        <div className="fixed left-[104px] top-[81px] z-50 size-4 rotate-45 bg-surface sm:hidden" aria-hidden />
+        <div data-popup-pointer className="fixed left-[104px] top-[81px] z-50 size-4 rotate-45 bg-surface sm:hidden" aria-hidden />
       )}
       <div
         ref={dialogRef}
+        data-popup={placement === 'popup' ? '' : undefined}
         role="dialog"
         aria-modal="true"
         aria-label={title}

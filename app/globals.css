@@ -148,15 +148,15 @@
   --tap: 48px;
   --header-h: 64px;
   /*
-   * The product page's sticky buy bar: `p-3` twice over, the 52px stepper
-   * inside it, and its top hairline.
+   * The product page's sticky buy bar: three lines of what is chosen and what
+   * it costs, beside the 52px stepper.
    *
    * Here because two components need the same number and neither owns it — the
    * buy bar in `variant-picker.tsx` occupies this height, and the cart capsule
    * has to sit clear above it. A literal in both places would drift the first
    * time the stepper changed size.
    */
-  --buy-bar-h: 76px;
+  --buy-bar-h: 84px;
   --page-max: 1280px;
 }
 
@@ -220,23 +220,16 @@
   --color-info-bg: var(--info-bg);
 
   /*
-   * Okra first, Helvetica behind it — and **Noto Devanagari after both**.
+   * Inter first, Helvetica behind it — and **Noto Devanagari after both**.
    *
    * That last entry is not decoration. Font fallback in CSS is per character,
-   * not per element: Latin resolves to Okra or Helvetica, and every Devanagari
+   * not per element: Latin resolves to Inter or Helvetica, and every Devanagari
    * character falls through to Noto, because neither of the first two contains
    * a single Devanagari glyph. Drop it and half a bilingual shop renders as
    * tofu boxes.
-   *
-   * Okra is Zepto's own face and is not a public webfont — there are no files
-   * for it in `public/` and none are licensed here. Until some are added and
-   * an `@font-face` declares them, this entry matches only a machine that
-   * happens to have Okra installed, and everyone else gets Helvetica. On
-   * Windows that substitutes to Arial and on Android to Roboto, so Latin text
-   * always lands somewhere sensible.
    */
   --font-sans:
-    Okra, Helvetica, var(--font-noto-devanagari), ui-sans-serif, system-ui, -apple-system,
+    var(--font-inter), Helvetica, var(--font-noto-devanagari), ui-sans-serif, system-ui, -apple-system,
     'Segoe UI', Roboto, Arial, sans-serif;
 }
 
@@ -336,6 +329,29 @@
   --text-cta3--line-height: 16px;
   --text-cta3--font-weight: 700;
   --text-cta3--letter-spacing: 0.1px;
+
+  /*
+   * The product page on a phone. Lighter than the heading and CTA steps on
+   * purpose: a row of bold options is a row where nothing stands out.
+   */
+  --text-title: 20px;
+  --text-title--line-height: 26px;
+  --text-title--font-weight: 600;
+  --text-title--letter-spacing: -0.3px;
+
+  --text-price: 22px;
+  --text-price--line-height: 28px;
+  --text-price--font-weight: 700;
+  --text-price--letter-spacing: -0.4px;
+
+  --text-label: 15px;
+  --text-label--line-height: 20px;
+  --text-label--font-weight: 600;
+  --text-label--letter-spacing: -0.1px;
+
+  --text-option: 14px;
+  --text-option--line-height: 20px;
+  --text-option--font-weight: 500;
 
   /* Overlay artwork: the word on a banner, the "20% OFF" on a tile. */
   --text-banner1: 20px;
@@ -568,6 +584,23 @@
   /* The banner sits over this spot until it is answered, and would half cover it. */
   body:has([data-consent-banner]) .assist-fab {
     display: none;
+  }
+}
+
+/*
+ * The product page's own slim bar stands in for the site header on a phone.
+ *
+ * Read from the page with :has, so the layout does not need to know which page
+ * it is drawing and the right header is in the first paint. The location popup
+ * loses its pointer there, because the pill it points at is not on screen.
+ */
+@media (max-width: 47.999rem) {
+  body:has([data-product-bar]) :is([data-site-header], [data-announcement], [data-popup-pointer]) {
+    display: none;
+  }
+
+  body:has([data-product-bar]) [data-popup] {
+    top: 68px;
   }
 }
 

@@ -2,6 +2,7 @@ import { MapPinOff } from 'lucide-react';
 import { formatINR, type PricingKind } from '@StrikerStore/contract';
 import { currentDeliveryTerms, currentLocation, currentOutside, outsideLabel } from '@/lib/location';
 import type { Locale } from '@/lib/i18n';
+import { OpenLocationButton } from '@/components/location/open-location-button';
 
 /**
  * The delivery promise, at the top of the product page.
@@ -32,6 +33,7 @@ export async function DeliveryLine({
   located,
   freeAbove,
   locale,
+  compact = false,
 }: {
   /** The shop-wide promise, used until the customer has chosen an area. */
   fallbackHours: number;
@@ -48,6 +50,11 @@ export async function DeliveryLine({
   /** The order value above which delivery is free, or null when it never is. */
   freeAbove: string | null;
   locale: Locale;
+  /**
+   * Only what delivery costs, on one line. For a phone, where the hours and
+   * cash on delivery have tiles of their own.
+   */
+  compact?: boolean;
 }) {
   const hi = locale === 'hi';
   const [terms, location, outside] = await Promise.all([
@@ -104,6 +111,26 @@ export async function DeliveryLine({
   // Free outright, or free above a threshold — the capsule either way, with the
   // condition beside it saying which.
   const showFree = distancePriced || freeAbove !== null;
+
+  if (compact) {
+    return (
+      <p className="flex items-center gap-2 text-body4 text-ink-muted">
+        {showFree && (
+          <span className="shrink-0 rounded-md bg-success-bg px-2 py-0.5 text-heading8 text-success-fg">
+            {hi ? 'फ़्री डिलीवरी' : 'Free delivery'}
+          </span>
+        )}
+        {/* The site header, with its location pill, is not on this page. */}
+        {distancePriced ? (
+          <OpenLocationButton className="min-h-8 min-w-0 text-left underline underline-offset-2">
+            {condition}
+          </OpenLocationButton>
+        ) : (
+          condition
+        )}
+      </p>
+    );
+  }
 
   /*
    * Everything after the capsule, in reading order.

@@ -27,14 +27,14 @@ export function Accordion({
         * default triangle, which cannot be styled and sits in the wrong place
         * next to a 48px tap target.
         */}
-      <summary className="flex min-h-[var(--tap)] cursor-pointer list-none items-center justify-between gap-3 py-3 text-heading6 text-ink [&::-webkit-details-marker]:hidden">
+      <summary className="flex min-h-[52px] cursor-pointer list-none items-center justify-between gap-3 py-3 text-label text-ink [&::-webkit-details-marker]:hidden">
         {title}
         <ChevronDown
           className="size-5 shrink-0 text-ink-muted transition-transform group-open:rotate-180"
           aria-hidden
         />
       </summary>
-      <div className="pb-4 text-body2 text-ink-muted">{children}</div>
+      <div className="pb-4 text-body2 leading-[22px] text-ink-muted">{children}</div>
     </details>
   );
 }

@@ -33,6 +33,10 @@ const TEXT_SIZES = [
   'cta3',
   'banner1',
   'banner2',
+  'title',
+  'price',
+  'label',
+  'option',
 ] as const;
 
 /*

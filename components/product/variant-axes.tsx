@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { StorefrontVariantDto } from '@StrikerStore/contract';
 import { cn } from '@/lib/cn';
 import { defaultVariant } from '@/lib/default-variant';
@@ -76,11 +76,11 @@ export function useVariantSelection(
 }
 
 /**
- * One row of big buttons per axis.
+ * One row of buttons per axis.
  *
- * Big buttons, not a dropdown: PLAN.md §6.4 asks for it and the audience
- * justifies it — a 48px target with "12mm" written on it beats a select whose
- * options are hidden until tapped, especially with gloves on.
+ * Buttons, not a dropdown: PLAN.md §6.4 asks for it and the audience justifies
+ * it — "12mm" written on a target beats a select whose options are hidden until
+ * tapped, especially with gloves on.
  *
  * **Unsellable combinations are shown and disabled**, never hidden. A shopper
  * looking for 20mm needs to learn the shop stocks it and is out, not that it
@@ -94,50 +94,104 @@ export function VariantAxes({
   options: Axis[];
   selection: VariantSelection;
 }) {
-  const { chosen, choose, stateOf } = selection;
+  return (
+    <div className="space-y-[18px]">
+      {options.map((axis, axisIndex) =>
+        // One value is a fact about the product, not a choice to make.
+        axis.values.length === 1 ? (
+          <p key={axis.name} className="flex gap-2 text-label text-ink">
+            {axis.name}
+            <span className="text-option text-ink-muted">{axis.values[0]}</span>
+          </p>
+        ) : (
+          <AxisRow key={axis.name} axis={axis} index={axisIndex} selection={selection} />
+        ),
+      )}
+    </div>
+  );
+}
+
+/**
+ * One option. A single row that scrolls sideways on a phone, running off the
+ * edge so the next value shows there is more; wrapped where there is width.
+ */
+function AxisRow({
+  axis,
+  index,
+  selection: { chosen, choose, stateOf },
+}: {
+  axis: Axis;
+  index: number;
+  selection: VariantSelection;
+}) {
+  const railRef = useRef<HTMLDivElement>(null);
+  const value = chosen[index] ?? null;
+
+  /*
+   * Keeps the chosen value on screen, with a neighbour either side. The rail
+   * alone is scrolled: `scrollIntoView` would take the page with it.
+   */
+  const settled = useRef(false);
+  useEffect(() => {
+    const rail = railRef.current;
+    const button = rail?.querySelector<HTMLElement>('[aria-pressed="true"]');
+    if (!rail || !button) return;
+    const box = rail.getBoundingClientRect();
+    const at = button.getBoundingClientRect();
+    rail.scrollTo({
+      left: rail.scrollLeft + at.left + at.width / 2 - (box.left + box.width / 2),
+      behavior: settled.current ? 'smooth' : 'instant',
+    });
+    settled.current = true;
+  }, [value]);
 
   return (
-    <>
-      {options.map((axis, axisIndex) => (
-        <fieldset key={axis.name}>
-          <legend className="mb-2 text-heading6 text-ink">
-            {axis.name}
-            {chosen[axisIndex] && (
-              <span className="ml-1 text-body3 text-ink-muted">{chosen[axisIndex]}</span>
-            )}
-          </legend>
+    // `min-w-0`: a fieldset is otherwise as wide as its content, and would push
+    // the page sideways instead of letting the row scroll.
+    <fieldset className="min-w-0">
+      <legend className="mb-1.5 text-label text-ink">
+        {axis.name}
+        {value && (
+          <span className="ml-1.5 hidden text-option text-ink-muted md:inline">{value}</span>
+        )}
+      </legend>
 
-          <div className="flex flex-wrap gap-2">
-            {axis.values.map((value) => {
-              const state = stateOf(axisIndex, value);
-              const active = chosen[axisIndex] === value;
+      {/* The vertical padding is room for the focus ring, which a scroller clips. */}
+      <div
+        ref={railRef}
+        className="rail -mx-4 flex gap-2 px-4 py-1 [--rail-pad:16px] md:-mx-1 md:flex-wrap md:px-1 md:[--rail-pad:0px]"
+      >
+        {axis.values.map((option) => {
+          const state = stateOf(index, option);
+          const active = value === option;
 
-              return (
-                <button
-                  key={value}
-                  type="button"
-                  // `missing` means no such combination exists at all; `out`
-                  // means it exists and has no stock. Only the first is
-                  // unclickable — the second is worth landing on to read.
-                  disabled={state === 'missing'}
-                  aria-pressed={active}
-                  onClick={() => choose(axisIndex, value)}
-                  className={cn(
-                    'min-h-[var(--tap)] rounded-box border px-4 text-cta2 transition-colors',
-                    active
-                      ? 'border-ink bg-ink text-ink-inverted'
-                      : 'border-hairline-strong bg-surface text-ink hover:border-ink',
-                    state === 'out' && !active && 'text-ink-faint line-through',
-                    state === 'missing' && 'cursor-not-allowed opacity-40',
-                  )}
-                >
-                  {value}
-                </button>
-              );
-            })}
-          </div>
-        </fieldset>
-      ))}
-    </>
+          return (
+            <button
+              key={option}
+              type="button"
+              // `missing` means no such combination exists at all; `out`
+              // means it exists and has no stock. Only the first is
+              // unclickable — the second is worth landing on to read.
+              disabled={state === 'missing'}
+              aria-pressed={active}
+              onClick={() => choose(index, option)}
+              className={cn(
+                'relative h-11 rounded-[10px] border-[1.5px] px-4 text-option whitespace-nowrap transition-colors',
+                // Drawn 44px tall, tapped at the site's 48.
+                "before:absolute before:inset-x-0 before:-inset-y-[3.5px] before:content-['']",
+                active
+                  ? 'border-buy bg-success-bg text-success-fg'
+                  : 'border-hairline-strong bg-surface text-ink hover:border-ink-faint',
+                state === 'out' && 'line-through',
+                state === 'out' && !active && 'text-ink-muted',
+                state === 'missing' && 'cursor-not-allowed opacity-40',
+              )}
+            >
+              {option}
+            </button>
+          );
+        })}
+      </div>
+    </fieldset>
   );
 }

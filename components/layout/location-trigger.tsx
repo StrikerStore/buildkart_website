@@ -28,7 +28,7 @@ export function LocationTrigger({
       onClick={() => open({ change: true })}
       aria-label={label}
       aria-haspopup="dialog"
-      className="flex h-[var(--tap)] min-w-0 items-center gap-2 rounded-box px-2 text-left hover:bg-surface-muted"
+      className="flex h-[var(--tap)] min-w-0 items-center gap-1.5 rounded-box px-1 text-left md:gap-2 md:px-2 hover:bg-surface-muted"
     >
       {children}
     </button>

@@ -75,7 +75,7 @@ export async function LocationButton({
             <span className="block text-heading9 text-ink-muted">
               {tr(locale, 'header.deliverTo')}
             </span>
-            <span className="block text-heading7 text-ink">
+            <span className="clamp-1 block text-heading7 text-ink">
               {tr(locale, 'header.setLocation')}
             </span>
           </>
