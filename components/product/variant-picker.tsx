@@ -7,6 +7,7 @@ import { cn } from '@/lib/cn';
 import type { Locale } from '@/lib/i18n';
 import { Stepper } from '@/components/catalog/stepper';
 import { PriceLadderSheet } from './price-ladder-sheet';
+import { usePublishPhoto } from './selected-photo';
 import { useVariantSelection, VariantAxes, type Axis } from './variant-axes';
 
 /**
@@ -63,6 +64,7 @@ export function VariantPicker({
 }) {
   const selection = useVariantSelection(options, variants);
   const { selected } = selection;
+  usePublishPhoto(selected?.imageKey ?? null);
 
   const [bulkOpen, setBulkOpen] = useState(false);
 

@@ -4,8 +4,11 @@ import { useEffect, useRef, useState } from 'react';
 import { cn } from '@/lib/cn';
 import { SRCSET } from '@/lib/media-shared';
 import type { Locale } from '@/lib/i18n';
+import { useSelectedPhoto } from './selected-photo';
 
 export type GalleryImage = {
+  /** Matches a variant's `imageKey`. */
+  key: string;
   src: string;
   srcSet: string | null;
   /** A small crop for the desktop strip, or null when transforms are off. */
@@ -33,7 +36,16 @@ export type GalleryImage = {
  * scroll settles on the right marker without this file doing arithmetic on
  * scrollLeft during the gesture.
  */
-export function GalleryViewer({ images, locale }: { images: GalleryImage[]; locale: Locale }) {
+export function GalleryViewer({
+  images,
+  mainKey,
+  locale,
+}: {
+  images: GalleryImage[];
+  /** The product's own main photo, for a chosen variant that has none. */
+  mainKey: string | null;
+  locale: Locale;
+}) {
   const railRef = useRef<HTMLDivElement>(null);
   const [active, setActive] = useState(0);
 
@@ -56,6 +68,28 @@ export function GalleryViewer({ images, locale }: { images: GalleryImage[]; loca
     for (const slide of slides) observer.observe(slide);
     return () => observer.disconnect();
   }, [images.length]);
+
+  /*
+   * Choosing a colour brings its photo into the rail. Only a *change* does, so
+   * picking another size of the same colour leaves the shopper where they had
+   * swiped to. The rail alone is scrolled: `scrollIntoView` would also pull the
+   * page back up to a gallery the shopper has scrolled past.
+   */
+  const chosenKey = useSelectedPhoto();
+  const shownKey = useRef(chosenKey);
+  useEffect(() => {
+    if (shownKey.current === chosenKey) return;
+    shownKey.current = chosenKey;
+
+    const rail = railRef.current;
+    const slide = rail?.children[images.findIndex((image) => image.key === (chosenKey ?? mainKey))];
+    if (!rail || !slide) return;
+    rail.scrollTo({
+      left:
+        rail.scrollLeft + slide.getBoundingClientRect().left - rail.getBoundingClientRect().left,
+      behavior: 'instant',
+    });
+  }, [chosenKey, mainKey, images]);
 
   const show = (index: number) => {
     // `block: 'nearest'` so reaching for photo three does not also drag the

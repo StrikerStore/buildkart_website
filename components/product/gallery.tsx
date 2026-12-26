@@ -20,16 +20,24 @@ import { GalleryViewer, type GalleryImage } from './gallery-viewer';
  */
 export async function Gallery({
   images,
+  firstKey,
   name,
   locale,
 }: {
   images: Array<{ key: string; altEn: string | null; altHi: string | null }>;
+  /** The photo of the variant the page opens on, shown first when it has one. */
+  firstKey: string | null;
   name: string;
   locale: Locale;
 }) {
+  // Moved to the front here rather than scrolled to in the browser: the first
+  // image is the one that loads eagerly, and the page must not jump on arrival.
+  const first = images.find((image) => image.key === firstKey);
+  const ordered = first ? [first, ...images.filter((image) => image !== first)] : images;
   const resolved = (
     await Promise.all(
-      images.map(async (image) => ({
+      ordered.map(async (image) => ({
+        key: image.key,
         src: await imageUrl(image.key, IMAGE.gallery),
         srcSet: await imageSrcSet(image.key, SRCSET.gallery.widths, 80),
         // The desktop strip's crop. `IMAGE.thumb` is 120px for a 64px square,
@@ -48,5 +56,5 @@ export async function Gallery({
     );
   }
 
-  return <GalleryViewer images={resolved} locale={locale} />;
+  return <GalleryViewer images={resolved} mainKey={images[0]?.key ?? null} locale={locale} />;
 }

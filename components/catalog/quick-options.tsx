@@ -100,6 +100,8 @@ function Sheet({
 }) {
   const hi = locale === 'hi';
   const closeRef = useRef<HTMLButtonElement>(null);
+  // Reported by `Body`, which owns the choice; the photo sits in the header.
+  const [selectedId, setSelectedId] = useState<string | null>(null);
 
   // Escape closes, and the grid behind does not scroll while the sheet is up —
   // the same two rules as the location sheet.
@@ -121,6 +123,7 @@ function Sheet({
   // Focus into the sheet once, on open — not again when the product arrives.
   useEffect(() => closeRef.current?.focus(), []);
 
+  const imageSrc = (selectedId && data?.variantImages[selectedId]) || data?.imageSrc;
   const name = data ? (hi && data.nameHi) || data.nameEn : null;
 
   return (
@@ -138,10 +141,10 @@ function Sheet({
         )}
       >
         <div className="flex items-start gap-3 border-b border-hairline px-4 py-3">
-          {data?.imageSrc && (
+          {imageSrc && (
             // eslint-disable-next-line @next/next/no-img-element -- see ProductCard
             <img
-              src={data.imageSrc}
+              src={imageSrc}
               alt=""
               className="size-14 shrink-0 rounded-box bg-surface-muted object-cover"
             />
@@ -171,7 +174,7 @@ function Sheet({
             </p>
           </div>
         ) : (
-          <Body data={data} locale={locale} onClose={onClose} />
+          <Body data={data} locale={locale} onClose={onClose} onSelect={setSelectedId} />
         )}
 
         {data !== null && (
@@ -194,15 +197,20 @@ function Body({
   data,
   locale,
   onClose,
+  onSelect,
 }: {
   data: QuickOptionsData;
   locale: Locale;
   onClose: () => void;
+  /** Told which variant is chosen, whenever that changes. */
+  onSelect: (variantId: string | null) => void;
 }) {
   const hi = locale === 'hi';
   const router = useRouter();
   const selection = useVariantSelection(data.options, data.variants);
   const { selected } = selection;
+  const selectedId = selected?.id ?? null;
+  useEffect(() => onSelect(selectedId), [onSelect, selectedId]);
   const [pending, startTransition] = useTransition();
   const { canOrder, open: openLocation } = useLocationSheet();
   const [busy, setBusy] = useState<'cart' | 'buy' | null>(null);

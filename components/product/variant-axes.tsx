@@ -3,6 +3,7 @@
 import { useMemo, useState } from 'react';
 import type { StorefrontVariantDto } from '@StrikerStore/contract';
 import { cn } from '@/lib/cn';
+import { defaultVariant } from '@/lib/default-variant';
 
 export type Axis = { name: string; position: number; values: string[] };
 
@@ -30,15 +31,7 @@ export function useVariantSelection(
   options: Axis[],
   variants: StorefrontVariantDto[],
 ): VariantSelection {
-  const initial = useMemo(() => {
-    const sellable = variants.filter((variant) => variant.inStock);
-    const pool = sellable.length > 0 ? sellable : variants;
-    return pool.reduce<StorefrontVariantDto | undefined>(
-      (cheapest, variant) =>
-        !cheapest || Number(variant.price) < Number(cheapest.price) ? variant : cheapest,
-      undefined,
-    );
-  }, [variants]);
+  const initial = useMemo(() => defaultVariant(variants), [variants]);
 
   const [chosen, setChosen] = useState<(string | null)[]>(() =>
     options.map((_, index) => (initial ? axisValueOf(initial, index) : null)),

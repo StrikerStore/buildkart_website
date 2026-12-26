@@ -62,6 +62,8 @@ export type QuickOptionsData = {
   nameEn: string;
   nameHi: string | null;
   imageSrc: string | null;
+  /** variantId → its colour's photo, for the variants that have one. */
+  variantImages: Record<string, string>;
   bulkTierBasis: BulkTierBasis;
   options: StorefrontProductDto['options'];
   variants: StorefrontProductDto['variants'];
@@ -85,11 +87,23 @@ export async function loadQuickOptions(handle: string): Promise<QuickOptionsData
   ]);
   if (!product) return null;
 
+  // Every size of a colour shares its photo, so each is resolved once.
+  const keys = [...new Set(product.variants.flatMap((variant) => variant.imageKey ?? []))];
+  const srcByKey = new Map(
+    await Promise.all(keys.map(async (key) => [key, await imageUrl(key, IMAGE.thumb)] as const)),
+  );
+
   return {
     handle: product.handle,
     nameEn: product.nameEn,
     nameHi: product.nameHi,
     imageSrc: await imageUrl(product.images[0]?.key, IMAGE.thumb),
+    variantImages: Object.fromEntries(
+      product.variants.flatMap((variant) => {
+        const src = variant.imageKey ? srcByKey.get(variant.imageKey) : null;
+        return src ? [[variant.id, src]] : [];
+      }),
+    ),
     bulkTierBasis: product.bulkTierBasis,
     options: product.options,
     variants: product.variants,

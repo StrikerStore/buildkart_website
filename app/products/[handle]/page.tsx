@@ -4,6 +4,7 @@ import { api, storeSettings } from '@/lib/api/server';
 import { currentCart } from '@/lib/cart';
 import { currentLocale } from '@/lib/locale';
 import { currentPoint } from '@/lib/location';
+import { defaultVariant } from '@/lib/default-variant';
 import { imageUrl, IMAGE } from '@/lib/media';
 import { Badge } from '@/components/ui/badge';
 import { Breadcrumb } from '@/components/catalog/breadcrumb';
@@ -20,6 +21,7 @@ import { recentlyViewed } from '@/lib/recently-viewed';
 import { DeliveryLine } from '@/components/product/delivery-line';
 import { Accordion } from '@/components/ui/accordion';
 import { SpecsTable } from '@/components/product/specs-table';
+import { SelectedPhotoProvider } from '@/components/product/selected-photo';
 import { VariantPicker } from '@/components/product/variant-picker';
 import { CashbackOffer } from '@/components/wallet/cashback-offer';
 
@@ -87,6 +89,9 @@ export default async function ProductPage({ params }: Props) {
     .sort()
     .at(-1);
 
+  // The photo of the variant the picker opens on, when its colour has one.
+  const firstPhoto = defaultVariant(product.variants)?.imageKey ?? null;
+
   // The "from" price a shopper sees first, since no variant is chosen yet.
   const fromPrice =
     product.variants.length > 0 ? Math.min(...product.variants.map((variant) => toValue(variant.price))) : null;
@@ -115,114 +120,116 @@ export default async function ProductPage({ params }: Props) {
         locale={locale}
       />
 
-      <div className="gap-8 lg:flex lg:items-start">
-        <div className="lg:w-1/2 lg:max-w-lg">
-          <Gallery images={product.images} name={name} locale={locale} />
-        </div>
-
-        <div className="mt-5 min-w-0 flex-1 lg:mt-0">
-          {/* Above the brand: delivery is what this audience checks first. */}
-          <div className="mb-2">
-            <DeliveryLine
-              fallbackHours={settings.commerce.promiseHours}
-              codEnabled={settings.commerce.codEnabled}
-              pricingKind={product.pricingKind}
-              located={product.located}
-              freeAbove={settings.deliveryCharges.freeAbove}
-              locale={locale}
-            />
+      <SelectedPhotoProvider key={product.id} initialKey={firstPhoto}>
+        <div className="gap-8 lg:flex lg:items-start">
+          <div className="lg:w-1/2 lg:max-w-lg">
+            <Gallery images={product.images} firstKey={firstPhoto} name={name} locale={locale} />
           </div>
 
-          {/* The brand no longer sits above the name: every product name here
-              already opens with it ("UltraTech Cement OPC 53 Grade"), so the
-              line was the same word twice in two type sizes. It still reaches a
-              crawler through the JSON-LD below. */}
-          <h1 className="text-heading2 text-ink">{name}</h1>
-
-          {product.badges.length > 0 && (
-            <div className="mt-2 flex flex-wrap gap-1.5">
-              {product.badges.map((badge) => (
-                <Badge key={badge.id} tone={badge.tone}>
-                  {(locale === 'hi' && badge.labelHi) || badge.labelEn}
-                </Badge>
-              ))}
+          <div className="mt-5 min-w-0 flex-1 lg:mt-0">
+            {/* Above the brand: delivery is what this audience checks first. */}
+            <div className="mb-2">
+              <DeliveryLine
+                fallbackHours={settings.commerce.promiseHours}
+                codEnabled={settings.commerce.codEnabled}
+                pricingKind={product.pricingKind}
+                located={product.located}
+                freeAbove={settings.deliveryCharges.freeAbove}
+                locale={locale}
+              />
             </div>
-          )}
 
-          {product.isRateVolatile && newestPrice && (
-            <RateStamp updatedAt={newestPrice} locale={locale} />
-          )}
+            {/* The brand no longer sits above the name: every product name here
+                already opens with it ("UltraTech Cement OPC 53 Grade"), so the
+                line was the same word twice in two type sizes. It still reaches a
+                crawler through the JSON-LD below. */}
+            <h1 className="text-heading2 text-ink">{name}</h1>
 
-          <div className="mt-5">
-            <VariantPicker
-              options={product.options}
-              variants={product.variants}
-              quantities={quantities}
-              locale={locale}
-              productName={name}
-              handle={product.handle}
-              pixelName={product.nameEn}
-              bulkTierBasis={product.bulkTierBasis}
-              offer={<CashbackOffer rules={settings.wallet} locale={locale} />}
-              details={
-                /*
-                  * Everything worth reading about this product, as one closed
-                  * stack: description, specifications, FAQs, return terms.
-                  *
-                  * All four start closed. This is a phone-first shop and the
-                  * ADD button is what the page is for — four open blocks of
-                  * prose push it, the suggestions rail and everything under
-                  * them off the screen for a shopper who only wanted the price.
-                  * A closed bar costs one tap for the shopper who does want the
-                  * detail, and costs nothing for the one who does not.
-                  *
-                  * Each bar renders only when the owner has written it: a
-                  * "Returns" row that opens on nothing is worse than no row.
-                  *
-                  * The HTML is sanitised on write in `write/products.ts`, never
-                  * on read — re-sanitising here would be a second, divergent
-                  * definition of what is safe.
-                  */
-                body || product.specs.length > 0 || faqs || returnPolicy ? (
-                  <section className="mt-8 rounded-card border border-hairline bg-surface px-4">
-                    {body && (
-                      <Accordion title={hi ? 'विवरण' : 'Description'}>
-                        <div
-                          className="prose-bk text-body2 text-ink"
-                          dangerouslySetInnerHTML={{ __html: body }}
-                        />
-                      </Accordion>
-                    )}
+            {product.badges.length > 0 && (
+              <div className="mt-2 flex flex-wrap gap-1.5">
+                {product.badges.map((badge) => (
+                  <Badge key={badge.id} tone={badge.tone}>
+                    {(locale === 'hi' && badge.labelHi) || badge.labelEn}
+                  </Badge>
+                ))}
+              </div>
+            )}
 
-                    {product.specs.length > 0 && (
-                      <Accordion title={hi ? 'जानकारी' : 'Specifications'}>
-                        <SpecsTable specs={product.specs} />
-                      </Accordion>
-                    )}
+            {product.isRateVolatile && newestPrice && (
+              <RateStamp updatedAt={newestPrice} locale={locale} />
+            )}
 
-                    {faqs && (
-                      <Accordion
-                        title={hi ? 'अक्सर पूछे जाने वाले सवाल' : 'Frequently asked questions'}
-                      >
-                        <div className="prose-bk" dangerouslySetInnerHTML={{ __html: faqs }} />
-                      </Accordion>
-                    )}
+            <div className="mt-5">
+              <VariantPicker
+                options={product.options}
+                variants={product.variants}
+                quantities={quantities}
+                locale={locale}
+                productName={name}
+                handle={product.handle}
+                pixelName={product.nameEn}
+                bulkTierBasis={product.bulkTierBasis}
+                offer={<CashbackOffer rules={settings.wallet} locale={locale} />}
+                details={
+                  /*
+                    * Everything worth reading about this product, as one closed
+                    * stack: description, specifications, FAQs, return terms.
+                    *
+                    * All four start closed. This is a phone-first shop and the
+                    * ADD button is what the page is for — four open blocks of
+                    * prose push it, the suggestions rail and everything under
+                    * them off the screen for a shopper who only wanted the price.
+                    * A closed bar costs one tap for the shopper who does want the
+                    * detail, and costs nothing for the one who does not.
+                    *
+                    * Each bar renders only when the owner has written it: a
+                    * "Returns" row that opens on nothing is worse than no row.
+                    *
+                    * The HTML is sanitised on write in `write/products.ts`, never
+                    * on read — re-sanitising here would be a second, divergent
+                    * definition of what is safe.
+                    */
+                  body || product.specs.length > 0 || faqs || returnPolicy ? (
+                    <section className="mt-8 rounded-card border border-hairline bg-surface px-4">
+                      {body && (
+                        <Accordion title={hi ? 'विवरण' : 'Description'}>
+                          <div
+                            className="prose-bk text-body2 text-ink"
+                            dangerouslySetInnerHTML={{ __html: body }}
+                          />
+                        </Accordion>
+                      )}
 
-                    {returnPolicy && (
-                      <Accordion title={hi ? 'वापसी और बदली' : 'Returns & exchange'}>
-                        <div
-                          className="prose-bk"
-                          dangerouslySetInnerHTML={{ __html: returnPolicy }}
-                        />
-                      </Accordion>
-                    )}
-                  </section>
-                ) : null
-              }
-            />
+                      {product.specs.length > 0 && (
+                        <Accordion title={hi ? 'जानकारी' : 'Specifications'}>
+                          <SpecsTable specs={product.specs} />
+                        </Accordion>
+                      )}
+
+                      {faqs && (
+                        <Accordion
+                          title={hi ? 'अक्सर पूछे जाने वाले सवाल' : 'Frequently asked questions'}
+                        >
+                          <div className="prose-bk" dangerouslySetInnerHTML={{ __html: faqs }} />
+                        </Accordion>
+                      )}
+
+                      {returnPolicy && (
+                        <Accordion title={hi ? 'वापसी और बदली' : 'Returns & exchange'}>
+                          <div
+                            className="prose-bk"
+                            dangerouslySetInnerHTML={{ __html: returnPolicy }}
+                          />
+                        </Accordion>
+                      )}
+                    </section>
+                  ) : null
+                }
+              />
+            </div>
           </div>
         </div>
-      </div>
+      </SelectedPhotoProvider>
 
       {/*
        * "You may also like", at the foot of the page and always on.
