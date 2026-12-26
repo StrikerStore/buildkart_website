@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { cn } from '@/lib/cn';
 import { SRCSET } from '@/lib/media-shared';
 import type { Locale } from '@/lib/i18n';
@@ -37,17 +37,42 @@ export type GalleryImage = {
  * scrollLeft during the gesture.
  */
 export function GalleryViewer({
-  images,
-  mainKey,
+  images: all,
+  variantKeys,
   locale,
 }: {
   images: GalleryImage[];
-  /** The product's own main photo, for a chosen variant that has none. */
-  mainKey: string | null;
+  /** Photos that belong to a colour, each shown only while it is chosen. */
+  variantKeys: string[];
   locale: Locale;
 }) {
   const railRef = useRef<HTMLDivElement>(null);
   const [active, setActive] = useState(0);
+
+  /*
+   * The first slide is the chosen colour's photo, standing in for the product's
+   * main one; a colour without a photo keeps the main one. The rest are the
+   * photos every colour shares, so they hold still, and no other colour's wire
+   * is in the row to be mistaken for the one being bought.
+   */
+  const chosenKey = useSelectedPhoto();
+  const images = useMemo(() => {
+    const lead = all.find((image) => image.key === chosenKey) ?? all[0];
+    const shared = all.slice(1).filter((image) => !variantKeys.includes(image.key));
+    return lead ? [lead, ...shared] : [];
+  }, [all, variantKeys, chosenKey]);
+
+  /*
+   * Choosing a colour goes back to that first slide. Only a *change* does, so
+   * picking another size of the same colour leaves the shopper where they had
+   * swiped to. The rail alone is scrolled, never the page.
+   */
+  const shownKey = useRef(chosenKey);
+  useEffect(() => {
+    if (shownKey.current === chosenKey) return;
+    shownKey.current = chosenKey;
+    railRef.current?.scrollTo({ left: 0, behavior: 'instant' });
+  }, [chosenKey]);
 
   useEffect(() => {
     const rail = railRef.current;
@@ -69,28 +94,6 @@ export function GalleryViewer({
     return () => observer.disconnect();
   }, [images.length]);
 
-  /*
-   * Choosing a colour brings its photo into the rail. Only a *change* does, so
-   * picking another size of the same colour leaves the shopper where they had
-   * swiped to. The rail alone is scrolled: `scrollIntoView` would also pull the
-   * page back up to a gallery the shopper has scrolled past.
-   */
-  const chosenKey = useSelectedPhoto();
-  const shownKey = useRef(chosenKey);
-  useEffect(() => {
-    if (shownKey.current === chosenKey) return;
-    shownKey.current = chosenKey;
-
-    const rail = railRef.current;
-    const slide = rail?.children[images.findIndex((image) => image.key === (chosenKey ?? mainKey))];
-    if (!rail || !slide) return;
-    rail.scrollTo({
-      left:
-        rail.scrollLeft + slide.getBoundingClientRect().left - rail.getBoundingClientRect().left,
-      behavior: 'instant',
-    });
-  }, [chosenKey, mainKey, images]);
-
   const show = (index: number) => {
     // `block: 'nearest'` so reaching for photo three does not also drag the
     // page vertically to centre the gallery.
@@ -109,7 +112,7 @@ export function GalleryViewer({
       <div ref={railRef} className="rail flex gap-2 rounded-card">
         {images.map((image, index) => (
           <div
-            key={image.src}
+            key={index === 0 ? 'lead' : image.src}
             className="aspect-square w-full overflow-hidden rounded-card bg-surface-muted"
           >
             {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -132,7 +135,7 @@ export function GalleryViewer({
           <div className="mt-3 flex justify-center gap-2 lg:hidden">
             {images.map((image, index) => (
               <button
-                key={image.src}
+                key={index === 0 ? 'lead' : image.src}
                 type="button"
                 onClick={() => show(index)}
                 aria-label={label(index)}
@@ -152,7 +155,7 @@ export function GalleryViewer({
           <div className="mt-3 hidden flex-wrap gap-2 lg:flex">
             {images.map((image, index) => (
               <button
-                key={image.src}
+                key={index === 0 ? 'lead' : image.src}
                 type="button"
                 onClick={() => show(index)}
                 aria-label={label(index)}

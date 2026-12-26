@@ -91,6 +91,7 @@ export default async function ProductPage({ params }: Props) {
 
   // The photo of the variant the picker opens on, when its colour has one.
   const firstPhoto = defaultVariant(product.variants)?.imageKey ?? null;
+  const variantPhotos = [...new Set(product.variants.flatMap((variant) => variant.imageKey ?? []))];
 
   // The "from" price a shopper sees first, since no variant is chosen yet.
   const fromPrice =
@@ -123,7 +124,7 @@ export default async function ProductPage({ params }: Props) {
       <SelectedPhotoProvider key={product.id} initialKey={firstPhoto}>
         <div className="gap-8 lg:flex lg:items-start">
           <div className="lg:w-1/2 lg:max-w-lg">
-            <Gallery images={product.images} firstKey={firstPhoto} name={name} locale={locale} />
+            <Gallery images={product.images} variantKeys={variantPhotos} name={name} locale={locale} />
           </div>
 
           <div className="mt-5 min-w-0 flex-1 lg:mt-0">

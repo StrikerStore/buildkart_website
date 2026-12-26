@@ -20,23 +20,19 @@ import { GalleryViewer, type GalleryImage } from './gallery-viewer';
  */
 export async function Gallery({
   images,
-  firstKey,
+  variantKeys,
   name,
   locale,
 }: {
   images: Array<{ key: string; altEn: string | null; altHi: string | null }>;
-  /** The photo of the variant the page opens on, shown first when it has one. */
-  firstKey: string | null;
+  /** Photos that belong to a colour, each shown only while it is chosen. */
+  variantKeys: string[];
   name: string;
   locale: Locale;
 }) {
-  // Moved to the front here rather than scrolled to in the browser: the first
-  // image is the one that loads eagerly, and the page must not jump on arrival.
-  const first = images.find((image) => image.key === firstKey);
-  const ordered = first ? [first, ...images.filter((image) => image !== first)] : images;
   const resolved = (
     await Promise.all(
-      ordered.map(async (image) => ({
+      images.map(async (image) => ({
         key: image.key,
         src: await imageUrl(image.key, IMAGE.gallery),
         srcSet: await imageSrcSet(image.key, SRCSET.gallery.widths, 80),
@@ -56,5 +52,5 @@ export async function Gallery({
     );
   }
 
-  return <GalleryViewer images={resolved} mainKey={images[0]?.key ?? null} locale={locale} />;
+  return <GalleryViewer images={resolved} variantKeys={variantKeys} locale={locale} />;
 }
