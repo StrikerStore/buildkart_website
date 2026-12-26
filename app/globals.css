@@ -588,19 +588,20 @@
 }
 
 /*
- * The product page's own slim bar stands in for the site header on a phone.
+ * On a product page the site header scrolls away with the page on a phone, so
+ * the photo and the options get the whole screen. Everywhere else it sticks.
  *
- * Read from the page with :has, so the layout does not need to know which page
- * it is drawing and the right header is in the first paint. The location popup
- * loses its pointer there, because the pill it points at is not on screen.
+ * `relative`, not `static`: the header keeps its layer above the page. The
+ * location popup can open with the header out of view, so it loses the pointer
+ * that would be aimed at nothing.
  */
 @media (max-width: 47.999rem) {
-  body:has([data-product-bar]) :is([data-site-header], [data-announcement], [data-popup-pointer]) {
-    display: none;
+  body:has([data-product-page]) [data-site-header] {
+    position: relative;
   }
 
-  body:has([data-product-bar]) [data-popup] {
-    top: 68px;
+  body:has([data-product-page]) [data-popup-pointer] {
+    display: none;
   }
 }
 

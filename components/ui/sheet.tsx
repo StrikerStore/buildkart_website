@@ -132,7 +132,6 @@ export function Sheet({
       )}
       <div
         ref={dialogRef}
-        data-popup={placement === 'popup' ? '' : undefined}
         role="dialog"
         aria-modal="true"
         aria-label={title}

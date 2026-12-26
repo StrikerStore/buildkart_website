@@ -166,7 +166,8 @@ export function SearchBox({
    * On a phone the drawer spans the screen, not the box, so it is placed
    * against the viewport and needs to know where the box ends. Measured on
    * open and again when the viewport changes — the keyboard sliding up is a
-   * resize — since the header is sticky and does not move with the page.
+   * resize — and on scroll, because on a product page the header moves away
+   * with the page.
    */
   useEffect(() => {
     if (!open) return;
@@ -176,9 +177,11 @@ export function SearchBox({
     };
     measure();
     window.addEventListener('resize', measure);
+    window.addEventListener('scroll', measure, { passive: true });
     window.visualViewport?.addEventListener('resize', measure);
     return () => {
       window.removeEventListener('resize', measure);
+      window.removeEventListener('scroll', measure);
       window.visualViewport?.removeEventListener('resize', measure);
     };
   }, [open]);
