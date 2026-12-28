@@ -18,6 +18,7 @@ export function Dropdown({
   align = 'left',
   closeOnPick = false,
   boxed = false,
+  wide = false,
   children,
 }: {
   label: React.ReactNode;
@@ -27,6 +28,8 @@ export function Dropdown({
   closeOnPick?: boolean;
   /** Drawn as a field rather than as text. */
   boxed?: boolean;
+  /** Opens across the nearest positioned parent instead of under its label. */
+  wide?: boolean;
   children: React.ReactNode;
 }) {
   const ref = useRef<HTMLDetailsElement>(null);
@@ -50,7 +53,7 @@ export function Dropdown({
   }, []);
 
   return (
-    <details ref={ref} name="listing-filter" className="group relative">
+    <details ref={ref} name="listing-filter" className={cn('group', !wide && 'relative')}>
       <summary
         className={cn(
           'flex h-10 cursor-pointer list-none items-center gap-1.5 rounded-box px-2.5 text-body2 whitespace-nowrap text-ink hover:bg-surface-muted [&::-webkit-details-marker]:hidden',
@@ -75,8 +78,8 @@ export function Dropdown({
           }
         }}
         className={cn(
-          'absolute top-full z-30 mt-1 max-h-[60vh] w-60 overflow-y-auto rounded-card border border-hairline bg-surface p-2 shadow-raised',
-          align === 'right' ? 'right-0' : 'left-0',
+          'absolute top-full z-30 mt-1 max-h-[60vh] overflow-y-auto rounded-card border border-hairline bg-surface p-2 shadow-raised',
+          wide ? 'inset-x-0' : align === 'right' ? 'right-0 w-60' : 'left-0 w-60',
         )}
       >
         {children}

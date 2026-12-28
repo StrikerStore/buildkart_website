@@ -12,10 +12,13 @@ import { SORT_LABELS } from './sort-menu';
 const CHIP =
   'inline-flex h-10 items-center gap-1.5 rounded-box border border-hairline-strong bg-surface px-3 text-body3 font-medium whitespace-nowrap text-ink';
 
+/** 90 m before 180 m, which plain letter order gets backwards. */
+const byNumber = new Intl.Collator('en', { numeric: true });
+
 /**
  * A category's filters and sort order, in a row above its products.
  *
- * Drop-downs on a computer. On a phone and a small tablet, one row that scrolls
+ * One line of drop-downs on a computer, the product options sharing one. On a phone and a small tablet, one row that scrolls
  * sideways: all filters in a sheet, the sort order in another, then the brands
  * most products here have. Every choice is a link, as in `FilterPanel`.
  */
@@ -35,6 +38,11 @@ export function CategoryFilters({
   const active = activeFilterCount(params);
   const brands = new Set([params.brand ?? []].flat());
   const options = new Set([params.opt ?? []].flat());
+  const optionsOn = facets.options.reduce(
+    (sum, axis) =>
+      sum + axis.values.filter(({ value }) => options.has(`${axis.name}:${value}`)).length,
+    0,
+  );
   const stockOn = params.stock === '1';
   const sort =
     typeof params.sort === 'string' && SORT_LABELS[params.sort] ? params.sort : 'relevance';
@@ -110,9 +118,11 @@ export function CategoryFilters({
       </div>
 
       {/* --- computer --- */}
-      <div className="mb-4 hidden items-start justify-between gap-4 lg:flex">
-        <div className="flex flex-wrap items-center gap-1">
-          <span className="mr-1 text-body2 text-ink-muted">{hi ? 'फ़िल्टर:' : 'Filter:'}</span>
+      <div className="relative mb-4 hidden items-center justify-between gap-4 lg:flex">
+        <div className="flex items-center gap-1">
+          <span className="mr-1 hidden text-body2 text-ink-muted xl:inline">
+            {hi ? 'फ़िल्टर:' : 'Filter:'}
+          </span>
 
           <Dropdown label={hi ? 'उपलब्धता' : 'Availability'} count={stockOn ? 1 : 0}>
             <ul>
@@ -143,33 +153,49 @@ export function CategoryFilters({
             </Dropdown>
           )}
 
-          {facets.options.map((axis) => {
-            const token = (value: string) => `${axis.name}:${value}`;
-            return (
-              <Dropdown
-                key={axis.name}
-                label={axis.name}
-                count={axis.values.filter(({ value }) => options.has(token(value))).length}
-              >
-                <ul>
-                  {axis.values.map(({ value, count }) => (
-                    <Option
-                      key={value}
-                      href={buildHref(pathname, params, { opt: token(value) })}
-                      checked={options.has(token(value))}
-                      label={value}
-                      count={count}
-                    />
-                  ))}
-                </ul>
-              </Dropdown>
-            );
-          })}
+          {/* Behind one button however many there are: a mixed category has a
+              dozen, and which ones changes with every pick. */}
+          {facets.options.length > 0 && (
+            <Dropdown wide label={hi ? 'और फ़िल्टर' : 'More filters'} count={optionsOn}>
+              <div className="columns-2 gap-8 p-2 xl:columns-3">
+                {facets.options.map((axis) => (
+                  <div key={axis.name} className="mb-5 break-inside-avoid">
+                    <h3 className="mb-2 text-heading7 text-ink">{axis.name}</h3>
+                    <ul className="flex flex-wrap gap-2">
+                      {[...axis.values]
+                        .sort((a, b) => byNumber.compare(a.value, b.value))
+                        .map(({ value }) => {
+                          const token = `${axis.name}:${value}`;
+                          const on = options.has(token);
+                          return (
+                            <li key={value} className="max-w-full">
+                              <Link
+                                href={buildHref(pathname, params, { opt: token })}
+                                aria-pressed={on}
+                                scroll={false}
+                                className={cn(
+                                  'flex min-h-9 items-center rounded-box border px-3 py-1 text-body3',
+                                  on
+                                    ? 'border-buy bg-success-bg text-success-fg'
+                                    : 'border-hairline-strong text-ink hover:bg-surface-muted',
+                                )}
+                              >
+                                {value}
+                              </Link>
+                            </li>
+                          );
+                        })}
+                    </ul>
+                  </div>
+                ))}
+              </div>
+            </Dropdown>
+          )}
 
           {active > 0 && (
             <Link
               href={buildHref(pathname, params, { clear: true })}
-              className="inline-flex h-10 items-center rounded-box px-2.5 text-cta3 text-buy underline underline-offset-2"
+              className="inline-flex h-10 items-center rounded-box px-2.5 text-cta3 whitespace-nowrap text-buy underline underline-offset-2"
             >
               {hi ? 'सब हटाएँ' : 'Clear all'}
             </Link>
@@ -177,7 +203,7 @@ export function CategoryFilters({
         </div>
 
         <div className="flex shrink-0 items-center gap-3">
-          <p className="text-body2 whitespace-nowrap text-ink-muted">
+          <p className="hidden text-body2 whitespace-nowrap text-ink-muted xl:block">
             {total} {products}
           </p>
           <Dropdown
