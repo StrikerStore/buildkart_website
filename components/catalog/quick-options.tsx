@@ -45,7 +45,16 @@ import type { Locale } from '@/lib/i18n';
  * with `relative z-10`, and a fixed sheet inside that stacking context would
  * sit under the header and the cart capsule however high its own z-index.
  */
-export function QuickOptions({ handle, locale }: { handle: string; locale: Locale }) {
+export function QuickOptions({
+  handle,
+  locale,
+  fill = false,
+}: {
+  handle: string;
+  locale: Locale;
+  /** The width of its column on a phone. */
+  fill?: boolean;
+}) {
   const [open, setOpen] = useState(false);
   const [data, setData] = useState<QuickOptionsData | null | undefined>(undefined);
   const [, startLoading] = useTransition();
@@ -70,7 +79,10 @@ export function QuickOptions({ handle, locale }: { handle: string; locale: Local
         onClick={show}
         aria-haspopup="dialog"
         aria-expanded={open}
-        className="inline-flex h-10 items-center rounded-box border border-buy bg-surface px-3 text-cta3 text-buy hover:bg-success-bg"
+        className={cn(
+          'inline-flex h-10 items-center rounded-box border border-buy bg-surface px-3 text-cta3 text-buy hover:bg-success-bg',
+          fill && 'max-md:w-full max-md:justify-center',
+        )}
       >
         {/* The same word as the single-variant card's button, so every card
             reads the same. It still opens the sheet to pick a size first. */}

@@ -26,11 +26,17 @@ export async function ProductCard({
   product,
   locale,
   showRateStamp = false,
+  stacked = false,
 }: {
   product: StorefrontCardDto;
   locale: Locale;
   /** Set by the rate ticker, where price freshness is the point of the row. */
   showRateStamp?: boolean;
+  /**
+   * For a phone column shared with the category list: about 140px, too narrow
+   * for a price and a button side by side, so the button goes full width below.
+   */
+  stacked?: boolean;
 }) {
   const [src, srcSet] = await Promise.all([
     imageUrl(product.imageKey, IMAGE.card),
@@ -43,6 +49,7 @@ export async function ProductCard({
     <article
       className={cn(
         'relative flex h-full flex-col rounded-card border border-hairline bg-surface p-2.5',
+        stacked && 'max-md:p-2',
         'transition-shadow hover:shadow-raised',
         !product.inStock && 'opacity-70',
       )}
@@ -93,7 +100,7 @@ export async function ProductCard({
        * that card carries a bulk rate. A flat-priced card keeps the same line,
        * empty, so the grid keeps its rhythm.
        */}
-      <p className={cn('mb-2', product.pricingKind !== 'DISTANCE' && 'invisible')} aria-hidden={product.pricingKind !== 'DISTANCE'}>
+      <p className={cn('mb-2', product.pricingKind !== 'DISTANCE' && (stacked ? 'hidden' : 'invisible'))} aria-hidden={product.pricingKind !== 'DISTANCE'}>
         <Badge tone="SUCCESS">{locale === 'hi' ? 'फ़्री डिलीवरी' : 'Free delivery'}</Badge>
       </p>
 
@@ -131,7 +138,12 @@ export async function ProductCard({
           `items-center`, not `items-end`: the stepper is 40px and the price is
           a single 20px line, so bottom-aligning them left the price sitting
           under the button's lower half instead of beside it. */}
-      <div className="mt-auto flex items-center justify-between gap-2 pt-2">
+      <div
+        className={cn(
+          'mt-auto flex items-center justify-between gap-2 pt-2',
+          stacked && 'max-md:flex-col max-md:items-stretch',
+        )}
+      >
         <PriceBlock
           price={product.price}
           compareAtPrice={product.compareAtPrice}
@@ -150,6 +162,7 @@ export async function ProductCard({
             price={product.price}
             inStock={product.inStock}
             locale={locale}
+            fill={stacked}
           />
         </div>
       </div>

@@ -17,7 +17,7 @@ export function OutsideBar({ spot, locale }: { spot: OutsideSpot; locale: Locale
   const place = outsideLabel(spot);
 
   return (
-    <div role="status" className="border-b border-warning/30 bg-warning-bg">
+    <div data-outside-bar role="status" className="border-b border-warning/30 bg-warning-bg">
       <div className="page-w page-x flex min-h-10 items-center gap-2 py-1.5">
         <MapPinOff className="size-4 shrink-0 text-warning" aria-hidden />
         <p className="min-w-0 flex-1 text-body4 text-ink">

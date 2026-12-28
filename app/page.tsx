@@ -35,7 +35,7 @@ export default async function HomePage() {
   const { store } = settings;
 
   return (
-    <>
+    <div data-home-page>
       <Hero banners={home.hero} locale={locale} />
       {/* `seen` is fetched alongside the feed rather than after it: the header's
           search panel asks for the same cached list on every page anyway. */}
@@ -81,6 +81,6 @@ export default async function HomePage() {
           }),
         }}
       />
-    </>
+    </div>
   );
 }

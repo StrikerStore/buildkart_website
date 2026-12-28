@@ -1,4 +1,5 @@
 import { quantityOf } from '@/lib/cart';
+import { cn } from '@/lib/cn';
 import type { Locale } from '@/lib/i18n';
 import { QuickOptions } from './quick-options';
 import { Stepper } from './stepper';
@@ -26,6 +27,7 @@ export async function AddButton({
   price,
   inStock,
   locale,
+  fill = false,
 }: {
   variantId: string | null;
   handle: string;
@@ -34,22 +36,30 @@ export async function AddButton({
   price: string | null;
   inStock: boolean;
   locale: Locale;
+  /** The width of its column on a phone. */
+  fill?: boolean;
 }) {
   if (!inStock) {
     return (
-      <span className="inline-flex h-10 items-center rounded-box border border-hairline px-3 text-cta3 text-ink-faint">
+      <span
+        className={cn(
+          'inline-flex h-10 items-center rounded-box border border-hairline px-3 text-cta3 text-ink-faint',
+          fill && 'max-md:w-full max-md:justify-center',
+        )}
+      >
         {locale === 'hi' ? 'नहीं है' : 'Sold out'}
       </span>
     );
   }
 
-  if (!variantId) return <QuickOptions handle={handle} locale={locale} />;
+  if (!variantId) return <QuickOptions handle={handle} locale={locale} fill={fill} />;
 
   return (
     <Stepper
       variantId={variantId}
       quantity={await quantityOf(variantId)}
       locale={locale}
+      fill={fill}
       pixel={price ? { handle, name, price } : undefined}
     />
   );

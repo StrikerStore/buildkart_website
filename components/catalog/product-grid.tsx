@@ -1,4 +1,5 @@
 import type { StorefrontCardDto } from '@StrikerStore/contract';
+import { cn } from '@/lib/cn';
 import type { Locale } from '@/lib/i18n';
 import { ProductCard } from './product-card';
 
@@ -17,14 +18,20 @@ import { ProductCard } from './product-card';
 export function ProductGrid({
   products,
   locale,
+  stacked = false,
 }: {
   products: StorefrontCardDto[];
   locale: Locale;
+  /** Set beside the category list, where a phone's columns are narrower. */
+  stacked?: boolean;
 }) {
   return (
-    <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:gap-3 xl:grid-cols-4">
+    <div className={cn(
+        'grid grid-cols-2 sm:grid-cols-3 lg:gap-3 xl:grid-cols-4',
+        stacked ? 'gap-2' : 'gap-2.5',
+      )}>
       {products.map((product) => (
-        <ProductCard key={product.handle} product={product} locale={locale} />
+        <ProductCard key={product.handle} product={product} locale={locale} stacked={stacked} />
       ))}
     </div>
   );

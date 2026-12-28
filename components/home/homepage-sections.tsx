@@ -28,13 +28,23 @@ export function HomepageSections({
   seen: StorefrontCardDto[];
   locale: Locale;
 }) {
+  const firstGrid = sections.find((section) => section.type === 'CATEGORY_GRID')?.id;
+
   return (
-    <>
+    /*
+     * A column on a phone only so the first category grid can move up, straight
+     * under the main banner. Everything else keeps the owner's order, and a
+     * computer keeps all of it.
+     */
+    <div className="max-md:flex max-md:flex-col max-md:*:w-full">
       {sections.map((section) => {
         switch (section.type) {
           case 'CATEGORY_GRID':
             return (
-              <section key={section.id} className="page-w page-x py-5">
+              <section
+                key={section.id}
+                className={cn('page-w page-x py-5', section.id === firstGrid && 'max-md:order-first')}
+              >
                 <SectionHeader
                   titleEn={section.titleEn}
                   titleHi={section.titleHi}
@@ -52,7 +62,7 @@ export function HomepageSections({
                  */}
                 <div
                   className={cn(
-                    'flex flex-wrap gap-2',
+                    'flex flex-wrap gap-2 max-md:gap-y-4',
                     section.align === 'center' && 'justify-center',
                   )}
                 >
@@ -156,6 +166,6 @@ export function HomepageSections({
             );
         }
       })}
-    </>
+    </div>
   );
 }

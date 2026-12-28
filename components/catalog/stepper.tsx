@@ -42,6 +42,7 @@ export function Stepper({
   size = 'sm',
   onChanged,
   label,
+  fill = false,
   pixel,
 }: {
   variantId: string;
@@ -61,6 +62,8 @@ export function Stepper({
    * up or down. A caller without it reports nothing.
    */
   pixel?: PixelProduct;
+  /** On a card, the width of its column on a phone. */
+  fill?: boolean;
 }) {
   const [pending, startTransition] = useTransition();
   const [shown, setShown] = useOptimistic(quantity);
@@ -118,6 +121,7 @@ export function Stepper({
           size === 'lg'
             ? 'w-full bg-buy text-cta1 text-buy-foreground hover:bg-buy-dark'
             : 'bg-surface text-cta3 text-buy hover:bg-success-bg',
+          fill && 'max-md:w-full',
         )}
       >
         {label ?? (locale === 'hi' ? 'जोड़ें' : 'ADD')}
@@ -139,6 +143,7 @@ export function Stepper({
          * Centring keeps the cluster under one thumb.
          */
         size === 'lg' ? 'w-full justify-center' : 'w-[84px] justify-between',
+        fill && 'max-md:w-full',
       )}
     >
       {/*

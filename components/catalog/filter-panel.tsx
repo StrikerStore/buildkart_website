@@ -103,7 +103,7 @@ export function FilterPanel({
   );
 }
 
-function FilterGroup({ title, children }: { title: string; children: React.ReactNode }) {
+export function FilterGroup({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <div>
       <h3 className="mb-1.5 text-heading7 text-ink">{title}</h3>
@@ -112,7 +112,7 @@ function FilterGroup({ title, children }: { title: string; children: React.React
   );
 }
 
-function Option({
+export function Option({
   href,
   checked,
   label,

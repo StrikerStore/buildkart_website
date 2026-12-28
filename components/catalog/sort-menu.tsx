@@ -3,7 +3,7 @@ import { buildHref, type SearchParams } from '@/lib/list-query';
 import { cn } from '@/lib/cn';
 import type { Locale } from '@/lib/i18n';
 
-const LABELS: Record<string, { en: string; hi: string }> = {
+export const SORT_LABELS: Record<string, { en: string; hi: string }> = {
   relevance: { en: 'Popular', hi: 'लोकप्रिय' },
   priceLow: { en: 'Price: low to high', hi: 'भाव: कम से ज़्यादा' },
   priceHigh: { en: 'Price: high to low', hi: 'भाव: ज़्यादा से कम' },
@@ -40,7 +40,7 @@ export function SortMenu({
    */
   return (
     <div className="rail flex gap-2">
-      {Object.entries(LABELS).map(([value, label]) => (
+      {Object.entries(SORT_LABELS).map(([value, label]) => (
         <Link
           key={value}
           href={buildHref(pathname, params, { sort: value })}

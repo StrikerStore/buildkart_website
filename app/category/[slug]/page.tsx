@@ -1,12 +1,15 @@
 import type { Metadata } from 'next';
-import Link from 'next/link';
-import { notFound } from 'next/navigation';
-import { api } from '@/lib/api/server';
+import { notFound, redirect } from 'next/navigation';
+import { api, categoryNav } from '@/lib/api/server';
+import { categorySide } from '@/lib/category-side';
 import { currentLocale } from '@/lib/locale';
 import { currentPoint } from '@/lib/location';
-import { readQuery, type SearchParams } from '@/lib/list-query';
+import { buildHref, readQuery, type SearchParams } from '@/lib/list-query';
 import { Breadcrumb } from '@/components/catalog/breadcrumb';
-import { Listing } from '@/components/catalog/listing';
+import { CategoryBar } from '@/components/catalog/category-bar';
+import { CategoryFilters } from '@/components/catalog/category-filters';
+import { CategorySide } from '@/components/catalog/category-side';
+import { ListingResults } from '@/components/catalog/listing-results';
 
 /*
  * `params` and `searchParams` are Promises in this version of Next — they are
@@ -62,12 +65,19 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
 }
 
 export default async function CategoryPage({ params, searchParams }: Props) {
-  const [{ slug }, search, locale, point] = await Promise.all([
+  const [{ slug }, search, locale, point, tree] = await Promise.all([
     params,
     searchParams,
     currentLocale(),
     currentPoint(),
+    // The header asks for the same list, so this is not a second call. Without
+    // it the page loses its side list, not its products.
+    categoryNav().catch(() => []),
   ]);
+
+  const side = categorySide(tree, slug, search.all === '1');
+  // Temporary: which sub-category comes first is the owner's to change.
+  if (side.redirectSlug) redirect(buildHref(`/category/${side.redirectSlug}`, search, {}));
 
   const page = await (await api()).storefront.category.query({
     slug,
@@ -79,50 +89,47 @@ export default async function CategoryPage({ params, searchParams }: Props) {
   // the route can render the real 404 rather than translate an exception.
   if (!page) notFound();
 
-  const name = (locale === 'hi' && page.category.nameHi) || page.category.nameEn;
-  const description =
-    (locale === 'hi' && page.category.descriptionHi) || page.category.descriptionEn;
+  const hi = locale === 'hi';
+  const name = (hi && page.category.nameHi) || page.category.nameEn;
+  const description = (hi && page.category.descriptionHi) || page.category.descriptionEn;
+  const pathname = `/category/${slug}`;
 
   return (
-    <Listing
-      pathname={`/category/${slug}`}
-      params={search}
-      result={page}
-      locale={locale}
-      list={{ id: `category_${slug}`, name: page.category.nameEn }}
-      description={description}
-      emptyAction={{ href: '/', label: locale === 'hi' ? 'होम' : 'Back to home' }}
-      heading={
-        <>
-          <Breadcrumb
-            trail={page.ancestors.map((step) => ({
-              href: `/category/${step.slug}`,
-              label: (locale === 'hi' && step.nameHi) || step.nameEn,
-            }))}
-            current={name}
-            locale={locale}
-          />
-          <h1 className="text-heading2 text-ink">{name}</h1>
+    <>
+      <CategoryBar name={name} locale={locale} />
 
-          {/* Subcategories as chips. A shopper who landed on "Cement" is
-              seeing its children's products already — these narrow, they do
-              not reveal anything that was hidden. */}
-          {page.children.length > 0 && (
-            <div className="rail flex mt-3 gap-2">
-              {page.children.map((child) => (
-                <Link
-                  key={child.slug}
-                  href={`/category/${child.slug}`}
-                  className="inline-flex h-10 items-center rounded-pill border border-hairline-strong bg-surface px-3.5 text-cta3 text-ink hover:bg-surface-muted"
-                >
-                  {(locale === 'hi' && child.nameHi) || child.nameEn}
-                  <span className="ml-1.5 text-body5 text-ink-faint">{child.productCount}</span>
-                </Link>
-              ))}
-            </div>
+      <div className="page-w flex items-start md:px-6 lg:gap-6">
+        {side.entries.length > 0 && <CategorySide entries={side.entries} locale={locale} />}
+
+        <div className="min-w-0 flex-1 px-2 pb-6 md:px-3 lg:px-0 lg:py-5">
+          <div className="hidden md:mt-4 md:block lg:mt-0">
+            <Breadcrumb
+              trail={page.ancestors.map((step) => ({
+                href: `/category/${step.slug}`,
+                label: (hi && step.nameHi) || step.nameEn,
+              }))}
+              current={name}
+              locale={locale}
+            />
+          </div>
+          {/* The slim bar shows the name on a phone. */}
+          <h1 className="text-heading2 text-ink max-md:sr-only md:mb-3">{name}</h1>
+          {description && (
+            <p className="mb-3 hidden max-w-2xl text-body2 text-ink-muted md:block">{description}</p>
           )}
-        </>
-      }
-    />
+
+          <CategoryFilters pathname={pathname} params={search} result={page} locale={locale} />
+          <ListingResults
+            pathname={pathname}
+            params={search}
+            result={page}
+            locale={locale}
+            list={{ id: `category_${slug}`, name: page.category.nameEn }}
+            emptyAction={{ href: '/', label: hi ? 'होम' : 'Back to home' }}
+            stacked
+          />
+        </div>
+      </div>
+    </>
   );
 }

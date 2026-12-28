@@ -55,6 +55,7 @@ export function AnnouncementBar({
 
   return (
     <div
+      data-announcement
       /*
        * Hovering or tabbing into the bar stops the rotation. WCAG 2.2.2 asks
        * for a way to pause content that moves on its own, and on a strip this

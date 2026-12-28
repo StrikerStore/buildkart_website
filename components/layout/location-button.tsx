@@ -34,6 +34,8 @@ export async function LocationButton({
   const notHere = hi ? 'यहाँ अभी डिलीवरी नहीं' : 'Not delivering here yet';
   const outsidePlace = outside ? (outsideLabel(outside) ?? (hi ? 'भारत से बाहर' : 'Outside India')) : null;
 
+  const place = location ? locationLabel(location) : tr(locale, 'header.setLocation');
+
   return (
     <LocationTrigger
       label={
@@ -60,23 +62,36 @@ export async function LocationButton({
             <span className="block text-heading9 text-warning">{notHere}</span>
             <span className="clamp-1 block text-heading7 text-ink">{outsidePlace}</span>
           </>
-        ) : location ? (
-          <>
-            <span className="flex items-center gap-1 text-heading9 text-success">
-              <Zap className="size-3 fill-current" aria-hidden />
-              {tr(locale, 'delivery.inHours', { hours: promiseHours })}
-            </span>
-            <span className="clamp-1 block text-heading7 text-ink">
-              {locationLabel(location)}
-            </span>
-          </>
         ) : (
           <>
-            <span className="block text-heading9 text-ink-muted">
-              {tr(locale, 'header.deliverTo')}
+            {/* Everywhere on a phone but the home page, and on a tablet. */}
+            <span className="block lg:hidden on-home:hidden">
+              {location ? (
+                <span className="flex items-center gap-1 text-heading9 text-success">
+                  <Zap className="size-3 fill-current" aria-hidden />
+                  {tr(locale, 'delivery.inHours', { hours: promiseHours })}
+                </span>
+              ) : (
+                <span className="block text-heading9 text-ink-muted">
+                  {tr(locale, 'header.deliverTo')}
+                </span>
+              )}
+              <span className="clamp-1 block text-heading7 text-ink">{place}</span>
             </span>
-            <span className="clamp-1 block text-heading7 text-ink">
-              {tr(locale, 'header.setLocation')}
+
+            {/* On a computer, and on the phone's home page: how soon, first. */}
+            <span className="hidden lg:block on-home:block">
+              <span className="block text-heading4 font-bold whitespace-nowrap text-ink lg:text-heading3">
+                <span className="hidden lg:inline">
+                  {hi ? `${promiseHours} घंटे में डिलीवरी` : `Delivery in ${promiseHours} hours`}
+                </span>
+                <span className="lg:hidden">
+                  {hi ? `${promiseHours} घंटे` : `${promiseHours} hours`}
+                </span>
+              </span>
+              <span className="clamp-1 block max-w-[240px] text-body4 text-ink-muted lg:text-body3">
+                {place}
+              </span>
             </span>
           </>
         )}

@@ -1,11 +1,12 @@
 import Link from 'next/link';
 import { User } from 'lucide-react';
-import { categoryNav, publishedMenu, storeSettings, myWallet } from '@/lib/api/server';
+import { categoryNav, publishedMenu, storeSettings } from '@/lib/api/server';
 import { imageUrl, IMAGE } from '@/lib/media';
 import { cartCount, currentCart } from '@/lib/cart';
 import { currentCustomer } from '@/lib/session';
 import { tr, type Locale } from '@/lib/i18n';
 import { LocaleToggle } from './locale-toggle';
+import { CategoryNav } from './category-nav';
 import { LocationButton } from './location-button';
 import { MainNav } from './main-nav';
 import { MobileMenu } from './mobile-menu';
@@ -13,7 +14,7 @@ import { MiniCart } from '@/components/cart/mini-cart';
 import { SearchBox, type SearchCategory } from './search-box';
 import type { SuggestionRow } from '@/app/api/suggest/route';
 import { recentlyViewed } from '@/lib/recently-viewed';
-import { WalletMenu } from './wallet-menu';
+import { HeaderWallet } from './header-wallet';
 
 /**
  * The sticky header.
@@ -31,7 +32,8 @@ import { WalletMenu } from './wallet-menu';
  * on purpose — `header` and `mobile` are distinct handles in the admin, because
  * a row that fits eight labels across a desktop is not the list you want on a
  * phone. A desktop gets `header` as a bar under this one; a phone gets `mobile`
- * in a side panel behind the mark left of the logo.
+ * in a side panel behind the mark left of the logo. While `header` is empty the
+ * bar lists the categories instead.
  */
 export async function SiteHeader({ locale }: { locale: Locale }) {
   const [settings, cart, customer, headerMenu, mobileMenu, categories, recent] = await Promise.all([
@@ -44,31 +46,9 @@ export async function SiteHeader({ locale }: { locale: Locale }) {
     searchRecent(locale),
   ]);
   const count = cartCount(cart);
-  // Only asked for when there is somebody to ask about.
-  const wallet = customer && settings.wallet.enabled ? await myWallet() : null;
   const name = settings.store.nameEn;
   const nameHi = settings.store.nameHi;
   const promiseHours = settings.commerce.promiseHours;
-
-  /** The wallet pill and panel, in either of its two placements. */
-  const walletMenu = (variant: 'header' | 'bar', className?: string) =>
-    settings.wallet.enabled ? (
-      <WalletMenu
-        locale={locale}
-        rules={settings.wallet}
-        variant={variant}
-        className={className}
-        summary={
-          wallet
-            ? {
-                balance: wallet.balance,
-                pendingCashback: wallet.pendingCashback,
-                expiringSoon: wallet.expiringSoon,
-              }
-            : null
-        }
-      />
-    ) : null;
 
   return (
     <header data-site-header className="sticky top-0 z-40 border-b border-hairline bg-surface print:hidden">
@@ -81,7 +61,7 @@ export async function SiteHeader({ locale }: { locale: Locale }) {
 
           <Link
             href="/"
-            className="flex shrink-0 items-center gap-2"
+            className="flex shrink-0 items-center gap-2 lg:h-full lg:border-r lg:border-hairline lg:pr-5"
             aria-label={tr(locale, 'header.home')}
           >
             {/*
@@ -119,7 +99,7 @@ export async function SiteHeader({ locale }: { locale: Locale }) {
           <form
             action="/search"
             role="search"
-            className="ml-auto hidden min-w-0 flex-1 md:block md:max-w-md"
+            className="ml-auto hidden min-w-0 flex-1 md:block md:max-w-md lg:mx-2 lg:max-w-none"
           >
             <SearchBox categories={categories} recent={recent} locale={locale} />
           </form>
@@ -128,8 +108,8 @@ export async function SiteHeader({ locale }: { locale: Locale }) {
             <LocaleToggle locale={locale} />
 
             {/* Desktop: in the top row. The phone's copy is beside the search
-                box below — see `walletMenu`. */}
-            {walletMenu('header', 'hidden md:block')}
+                box below. */}
+            <HeaderWallet locale={locale} variant="header" className="hidden md:block" />
 
             {/* Icon-only on a phone, labelled from `md` up. Previously hidden
                 below `md` altogether, which left no way to reach an account on
@@ -140,10 +120,10 @@ export async function SiteHeader({ locale }: { locale: Locale }) {
             <Link
               href={customer ? '/account' : '/login'}
               aria-label={customer ? tr(locale, 'nav.account') : tr(locale, 'header.login')}
-              className="inline-flex h-[var(--tap)] items-center gap-2 rounded-box px-2 text-cta2 text-ink hover:bg-surface-muted md:px-3"
+              className="inline-flex h-[var(--tap)] items-center gap-2 rounded-box px-2 text-cta2 text-ink hover:bg-surface-muted xl:px-3"
             >
               <User className="size-5" aria-hidden />
-              <span className="hidden md:inline">
+              <span className="hidden xl:inline">
                 {customer
                   ? customer.name || `+91 ${customer.phone}`
                   : tr(locale, 'header.login')}
@@ -165,11 +145,15 @@ export async function SiteHeader({ locale }: { locale: Locale }) {
           <form action="/search" role="search" className="min-w-0 flex-1">
             <SearchBox categories={categories} recent={recent} locale={locale} />
           </form>
-          {walletMenu('bar')}
+          <HeaderWallet locale={locale} variant="bar" />
         </div>
 
-        {/* --- row three: the owner's menu, on desktop only ---------------- */}
-        <MainNav items={headerMenu.items} locale={locale} />
+        {/* --- row three, on desktop only: the owner's menu, or the categories --- */}
+        {headerMenu.items.length > 0 ? (
+          <MainNav items={headerMenu.items} locale={locale} />
+        ) : (
+          <CategoryNav locale={locale} />
+        )}
       </div>
     </header>
   );

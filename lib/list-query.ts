@@ -89,6 +89,9 @@ export function buildHref(
   const q = one(current.q);
   if (q) next.set('q', q);
 
+  // Which page this is, not a filter: a main category's "All products" view.
+  if (one(current.all) === '1') next.set('all', '1');
+
   if (!change.clear) {
     // Toggles: present means remove, absent means add.
     const brands = new Set(many(current.brand));

@@ -147,6 +147,13 @@
   /* --- layout ------------------------------------------------------------ */
   --tap: 48px;
   --header-h: 64px;
+
+  /*
+   * How far down a category's list and filters stick: under its own two-row bar
+   * on a phone (56 + 40 and a hairline), and from `md` under the site header
+   * (64) and its menu row (45), with the header's own hairline.
+   */
+  --category-top: 97px;
   /*
    * The product page's sticky buy bar: three lines of what is chosen and what
    * it costs, beside the 52px stepper.
@@ -158,6 +165,15 @@
    */
   --buy-bar-h: 84px;
   --page-max: 1280px;
+}
+
+/* The home page on a phone, where the header leads with how soon we deliver. */
+@custom-variant on-home {
+  @media (max-width: 47.999rem) {
+    body:has([data-home-page]) & {
+      @slot;
+    }
+  }
 }
 
 /*
@@ -583,6 +599,24 @@
 
   /* The banner sits over this spot until it is answered, and would half cover it. */
   body:has([data-consent-banner]) .assist-fab {
+    display: none;
+  }
+}
+
+@media (min-width: 48rem) {
+  :root {
+    --category-top: 110px;
+  }
+}
+
+/*
+ * A category page brings its own slim bar on a phone, which also says when we
+ * do not deliver somewhere. Read from the page with :has, so the layout need
+ * not know which page it is drawing and the first paint is already right.
+ */
+@media (max-width: 47.999rem) {
+  body:has([data-category-bar])
+    :is([data-site-header], [data-announcement], [data-outside-bar], [data-popup-pointer]) {
     display: none;
   }
 }

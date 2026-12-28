@@ -31,7 +31,7 @@ export async function CategoryTile({
   return (
     <Link
       href={`/category/${category.slug}`}
-      className="group flex w-full flex-col items-center gap-2 rounded-card p-2 text-center hover:bg-brand-tint"
+      className="group flex w-full flex-col items-center gap-2 rounded-card p-2 text-center hover:bg-brand-tint max-md:p-0 max-md:hover:bg-transparent"
     >
       <span className="grid aspect-square w-full place-items-center overflow-hidden rounded-card bg-brand-tint">
         {src ? (
