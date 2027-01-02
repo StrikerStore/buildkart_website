@@ -3,7 +3,7 @@ import type { Metadata, Viewport } from 'next';
 import localFont from 'next/font/local';
 import { cookies } from 'next/headers';
 import { whatsappHref } from '@StrikerStore/contract';
-import { announcementBar, api, storeSettings } from '@/lib/api/server';
+import { announcementBar, seoDefaults, storeSettings } from '@/lib/api/server';
 import { CONSENT_COOKIE, parseConsent } from '@/lib/consent';
 import { cartCount, currentCart } from '@/lib/cart';
 import { currentLocale, htmlLang } from '@/lib/locale';
@@ -95,9 +95,7 @@ export async function generateMetadata(): Promise<Metadata> {
   const [settings, locale, seo] = await Promise.all([
     storeSettings(),
     currentLocale(),
-    api()
-      .then((client) => client.content.seoDefaults.query())
-      .catch(() => null),
+    seoDefaults().catch(() => null),
   ]);
 
   const name = settings.store.nameEn || 'BuildKart';
@@ -174,7 +172,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     currentOutside(),
     locationSkipped(),
     announcementBar(),
-    // Per-request cached; the header and most pages read it anyway.
+    // Shared for a minute; the header and most pages read it anyway.
     storeSettings(),
     // Already asked for by the header; `cache` makes this free.
     currentCustomer(),

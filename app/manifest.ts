@@ -12,8 +12,12 @@ import { storeSettings } from '@/lib/api/server';
  *
  * `standalone` display, portrait, and the charcoal theme colour so the status
  * bar matches the header rather than flashing white on launch.
+ *
+ * Per request, and said out loud: nothing below reads a cookie, so Next would
+ * otherwise write this file during the build — where the API is not reachable
+ * and the deploy would fail. The settings it reads are remembered for a minute.
  */
-export const revalidate = 3600;
+export const dynamic = 'force-dynamic';
 
 export default async function manifest(): Promise<MetadataRoute.Manifest> {
   const { store, commerce } = await storeSettings();

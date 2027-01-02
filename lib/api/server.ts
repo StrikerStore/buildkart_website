@@ -2,6 +2,7 @@ import 'server-only';
 import { cookies, headers } from 'next/headers';
 import { cache } from 'react';
 import { apiClient } from './client';
+import { sharedRead } from './shared-cache';
 import { SESSION_COOKIE } from '../session';
 import type { MenuHandle, StorefrontAnnouncementsDto } from '@StrikerStore/contract';
 
@@ -35,10 +36,18 @@ export const api = cache(async () =>
 /**
  * Store settings: name, contact details, the locale defaults.
  *
- * Per-request cached, so a header, a footer and a page body all asking for the
- * store name cost one round trip between them.
+ * Shared between visitors for a minute (`shared-cache.ts`), like everything
+ * below that is the same for all of them. `cache` stays on top so that one page
+ * cannot draw its header from one copy and its footer from the next.
  */
-export const storeSettings = cache(async () => (await api()).content.settings.query());
+export const storeSettings = cache(() =>
+  sharedRead('settings', (client) => client.content.settings.query()),
+);
+
+/** The site-wide SEO defaults the root layout's metadata is built from. */
+export const seoDefaults = cache(() =>
+  sharedRead('seoDefaults', (client) => client.content.seoDefaults.query()),
+);
 
 /**
  * The signed-in customer's wallet — balance, what expires soon, the rules.
@@ -54,16 +63,17 @@ export const myWallet = cache(async () =>
 /**
  * The category tree.
  *
- * Cached per request for the same reason `storeSettings` is: the header strip
- * and a category page's sidebar both want it, and they should cost one call
- * between them rather than two.
+ * Cached for the same reason `storeSettings` is: the header strip and a
+ * category page's sidebar both want it, on every page.
  */
-export const categoryNav = cache(async () => (await api()).storefront.categoryNav.query());
+export const categoryNav = cache(() =>
+  sharedRead('categoryNav', (client) => client.storefront.categoryNav.query()),
+);
 
 /**
  * A published menu, by handle.
  *
- * Cached per request and per handle: the header draws two of these — `header`
+ * Cached per handle: the header draws two of these — `header`
  * across the top on a desktop, `mobile` inside the side panel — and a page that
  * asks for the same one twice should pay for it once.
  *
@@ -79,7 +89,9 @@ export type PublishedMenuItem = PublishedMenu['items'][number];
 
 export const publishedMenu = cache(async (handle: MenuHandle): Promise<PublishedMenu> => {
   try {
-    return await (await api()).content.publishedMenu.query({ handle });
+    return await sharedRead(`menu:${handle}`, (client) =>
+      client.content.publishedMenu.query({ handle }),
+    );
   } catch {
     return { handle, items: [] };
   }
@@ -90,16 +102,15 @@ export const publishedMenu = cache(async (handle: MenuHandle): Promise<Published
  *
  * Its own call rather than a field on `storeSettings`: the bar is content, and
  * `getSettings` is a named-key read whose whole discipline is that nothing
- * drifts into it by accident. The cost is nothing — the batch link collapses
- * this into the same HTTP request as the header's settings query, because both
- * fire in the one render pass the root layout makes.
+ * drifts into it by accident. The cost is nothing — it is shared for a minute
+ * like the settings, and a cold read of both leaves as one batched request.
  *
  * An empty list on failure, for the same reason the menus take that route: a
  * missing announcement is a page without a strip, while a throw is no page.
  */
 export const announcementBar = cache(async (): Promise<StorefrontAnnouncementsDto> => {
   try {
-    return await (await api()).content.announcements.query();
+    return await sharedRead('announcements', (client) => client.content.announcements.query());
   } catch {
     return { rotateSeconds: 5, items: [] };
   }

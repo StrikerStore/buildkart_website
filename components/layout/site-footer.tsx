@@ -3,7 +3,7 @@ import { MessageCircle, MessageSquare, Phone } from 'lucide-react';
 import { PRIVACY_NOTICE_PATH, TERMS_PATH, whatsappHref } from '@StrikerStore/contract';
 import { ContactLink } from '@/components/analytics/contact-link';
 import { PrivacyChoicesButton } from '@/components/analytics/privacy-choices-button';
-import { api, storeSettings } from '@/lib/api/server';
+import { publishedMenu, storeSettings } from '@/lib/api/server';
 import { tr, type Locale } from '@/lib/i18n';
 import { FooterFold } from './footer-fold';
 
@@ -43,9 +43,7 @@ type Column = {
 export async function SiteFooter({ locale }: { locale: Locale }) {
   const [settings, menu] = await Promise.all([
     storeSettings(),
-    api()
-      .then((client) => client.content.publishedMenu.query({ handle: 'footer' }))
-      .catch(() => null),
+    publishedMenu('footer'),
   ]);
 
   const { store } = settings;
@@ -65,7 +63,7 @@ export async function SiteFooter({ locale }: { locale: Locale }) {
   const columns: Column[] = [];
   let loose: Column | null = null;
 
-  for (const item of menu?.items ?? []) {
+  for (const item of menu.items) {
     const isColumn = item.isHeading || item.children.length > 0;
 
     if (isColumn) {

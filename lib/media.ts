@@ -2,7 +2,7 @@ import 'server-only';
 import { cache } from 'react';
 import { buildMediaUrl, type MediaTransform } from '@StrikerStore/contract';
 import { IMAGE, SRCSET } from './media-shared';
-import { api } from './api/server';
+import { sharedRead } from './api/shared-cache';
 
 /**
  * Image URLs.
@@ -17,7 +17,9 @@ import { api } from './api/server';
  * `buildMediaUrl` is the shared builder underneath both, so a URL from here is
  * byte-identical to one the admin renders.
  */
-const mediaConfig = cache(async () => (await api()).content.config.query());
+const mediaConfig = cache(() =>
+  sharedRead('mediaConfig', (client) => client.content.config.query()),
+);
 
 /* The sizes live in `media-shared.ts` so Client Components can read them too. */
 export { IMAGE, SRCSET };
